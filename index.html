@@ -435,10 +435,28 @@
       }
     }
 
-    async function startCompass() {
+        async function startCompass() {
       statusMsgEl.textContent = "Requesting permissions…";
 
-      // 1. Request iOS compass permission (must happen inside a click handler)
+      // 1. Trigger Location immediately on tap so iOS shows the prompt
+      if (!navigator.geolocation) {
+        statusMsgEl.textContent = "Geolocation is not supported on this device.";
+        return;
+      }
+
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          userCoords = pos.coords;
+          updateTarget();
+          statusMsgEl.textContent = "Hold phone flat for best accuracy";
+        },
+        (err) => {
+          statusMsgEl.textContent = "Location error: " + err.message;
+        },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+      );
+
+      // 2. Request iOS compass permission
       try {
         if (
           typeof DeviceOrientationEvent !== "undefined" &&
@@ -457,24 +475,6 @@
 
       window.addEventListener("deviceorientation", handleOrientation, true);
       window.addEventListener("deviceorientationabsolute", handleOrientation, true);
-
-      // 2. Start GPS tracking
-      if (!navigator.geolocation) {
-        statusMsgEl.textContent = "Geolocation is not supported on this device.";
-        return;
-      }
-
-      navigator.geolocation.watchPosition(
-        (pos) => {
-          userCoords = pos.coords;
-          updateTarget();
-          statusMsgEl.textContent = "Hold phone flat for best accuracy";
-        },
-        (err) => {
-          statusMsgEl.textContent = "Location error: " + err.message;
-        },
-        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
-      );
 
       startBtn.classList.add("hidden");
       templeSelect.classList.remove("hidden");
