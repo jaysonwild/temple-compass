@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Temple Compass" />
+  <title>Temple Compass</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #162033;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #eab308;
+      --gold-glow: rgba(234, 179, 8, 0.35);
+      --ring: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 24px);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    header {
+      text-align: center;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .temple-name {
+      margin: 8px 0 4px;
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.2;
+      min-height: 1.8em;
+    }
+
+    .stats {
+      font-size: 1rem;
+      color: var(--gold);
+      font-weight: 500;
+      min-height: 1.4em;
+    }
+
+    /* Compass Container */
+    .compass-wrap {
+      position: relative;
+      width: min(76vw, 300px);
+      height: min(76vw, 300px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 12px 0;
+    }
+
+    .compass-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid var(--ring);
+      background: rgba(15, 23, 42, 0.7);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.5), inset 0 0 24px rgba(0, 0, 0, 0.4);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+      will-change: transform;
+    }
+
+    .compass-wrap.aligned .compass-ring {
+      border-color: var(--gold);
+      box-shadow: 0 0 36px var(--gold-glow), inset 0 0 24px var(--gold-glow);
+    }
+
+    .cardinal {
+      position: absolute;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .cardinal.n { top: 10px; left: 50%; transform: translateX(-50%); color: #ef4444; }
+    .cardinal.s { bottom: 10px; left: 50%; transform: translateX(-50%); }
+    .cardinal.e { right: 12px; top: 50%; transform: translateY(-50%); }
+    .cardinal.w { left: 12px; top: 50%; transform: translateY(-50%); }
+
+    /* Fixed top reference tick (direction phone is pointing) */
+    .top-notch {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 14px;
+      background: var(--text);
+      border-radius: 2px;
+      z-index: 5;
+    }
+
+    /* Rotating Arrow pointing to temple */
+    .arrow-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+      z-index: 4;
+    }
+
+    .arrow-svg {
+      width: 58%;
+      height: 58%;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
+    }
+
+    .aligned-badge {
+      position: absolute;
+      bottom: -30px;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--gold);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .compass-wrap.aligned .aligned-badge {
+      opacity: 1;
+    }
+
+    /* Controls */
+    .controls {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--ring);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.95rem;
+      appearance: none;
+      -webkit-appearance: none;
+      text-align: center;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: none;
+      background: var(--gold);
+      color: #0b1120;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:active {
+      opacity: 0.85;
+    }
+
+    .status-msg {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Temple Compass</h1>
+    <div id="templeName" class="temple-name">Tap Enable Below</div>
+    <div id="stats" class="stats">—</div>
+  </header>
+
+  <div id="compassWrap" class="compass-wrap">
+    <div class="top-notch"></div>
+    <div id="compassRing" class="compass-ring">
+      <span class="cardinal n">N</span>
+      <span class="cardinal e">E</span>
+      <span class="cardinal s">S</span>
+      <span class="cardinal w">W</span>
+    </div>
+    <div id="arrowLayer" class="arrow-layer">
+      <svg class="arrow-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Gold spire-style pointer -->
+        <path d="M50 6 L66 72 L50 60 L34 72 Z" fill="#eab308" />
+        <path d="M50 6 L66 72 L50 60 Z" fill="#facc15" />
+        <circle cx="50" cy="50" r="5" fill="#0b1120" stroke="#eab308" stroke-width="2.5" />
+      </svg>
+    </div>
+    <div class="aligned-badge">Facing Temple</div>
+  </div>
+
+  <div class="controls">
+    <button id="startBtn">Enable Compass &amp; Location</button>
+    <select id="templeSelect" class="hidden">
+      <option value="auto">Nearest Temple (Automatic)</option>
+    </select>
+    <div id="statusMsg" class="status-msg">Requires iOS location &amp; motion access</div>
+  </div>
+
+  <script>
+    // Starter list of operating temples (add or edit any { name, lat, lon } entry)
+    const TEMPLES = [
+      // Mountain West & Plains
+      { name: "Denver Colorado", lat: 39.5692, lon: -104.9660 },
+      { name: "Fort Collins Colorado", lat: 40.4943, lon: -105.0383 },
+      { name: "Grand Junction Colorado", lat: 39.1014, lon: -108.5513 },
+      { name: "Salt Lake", lat: 40.7704, lon: -111.8919 },
+      { name: "Draper Utah", lat: 40.5067, lon: -111.8384 },
+      { name: "Provo City Center", lat: 40.2328, lon: -111.6592 },
+      { name: "St. George Utah", lat: 37.1004, lon: -113.5784 },
+      { name: "Vernal Utah", lat: 40.4530, lon: -109.5320 },
+      { name: "Monticello Utah", lat: 37.8736, lon: -109.3426 },
+      { name: "Casper Wyoming", lat: 42.8260, lon: -106.3840 },
+      { name: "Star Valley Wyoming", lat: 42.7176, lon: -110.9333 },
+      { name: "Albuquerque New Mexico", lat: 35.1497, lon: -106.5359 },
+      { name: "Boise Idaho", lat: 43.6004, lon: -116.2591 },
+      { name: "Rexburg Idaho", lat: 43.8109, lon: -111.7793 },
+      { name: "Idaho Falls Idaho", lat: 43.4997, lon: -112.0402 },
+      { name: "Billings Montana", lat: 45.7725, lon: -108.6066 },
+      { name: "Helena Montana", lat: 46.6098, lon: -112.0567 },
+      { name: "Mesa Arizona", lat: 33.4126, lon: -111.8194 },
+      { name: "Gilbert Arizona", lat: 33.2917, lon: -111.7376 },
+      { name: "Phoenix Arizona", lat: 33.6114, lon: -112.1678 },
+      { name: "Tucson Arizona", lat: 32.3376, lon: -110.9600 },
+      { name: "Las Vegas Nevada", lat: 36.1783, lon: -115.0209 },
+      { name: "Reno Nevada", lat: 39.5305, lon: -119.8735 },
+      { name: "Elko Nevada", lat: 40.8528, lon: -115.7505 },
+      { name: "Winter Quarters Nebraska", lat: 41.3347, lon: -95.9665 },
+      { name: "Kansas City Missouri", lat: 39.2229, lon: -94.4968 },
+      { name: "Bismarck North Dakota", lat: 46.8350, lon: -100.7850 },
+
+      // West Coast & Pacific
+      { name: "Los Angeles California", lat: 34.0531, lon: -118.4342 },
+      { name: "San Diego California", lat: 32.8665, lon: -117.2290 },
+      { name: "Oakland California", lat: 37.8087, lon: -122.1994 },
+      { name: "Sacramento California", lat: 38.6345, lon: -121.2248 },
+      { name: "Seattle Washington", lat: 47.5818, lon: -122.1419 },
+      { name: "Spokane Washington", lat: 47.6249, lon: -117.2127 },
+      { name: "Portland Oregon", lat: 45.4150, lon: -122.7429 },
+      { name: "Anchorage Alaska", lat: 61.1066, lon: -149.8453 },
+      { name: "Laie Hawaii", lat: 21.6473, lon: -157.9305 },
+
+      // South, Midwest & East Coast
+      { name: "Dallas Texas", lat: 32.9197, lon: -96.7689 },
+      { name: "Houston Texas", lat: 30.0085, lon: -95.5245 },
+      { name: "San Antonio Texas", lat: 29.6331, lon: -98.4810 },
+      { name: "Oklahoma City Oklahoma", lat: 35.4793, lon: -97.7856 },
+      { name: "Chicago Illinois", lat: 42.0885, lon: -87.8490 },
+      { name: "Nauvoo Illinois", lat: 40.5504, lon: -91.3845 },
+      { name: "St. Louis Missouri", lat: 38.6401, lon: -90.4671 },
+      { name: "St. Paul Minnesota", lat: 44.9562, lon: -92.9776 },
+      { name: "Detroit Michigan", lat: 42.5664, lon: -83.2375 },
+      { name: "Columbus Ohio", lat: 40.0029, lon: -83.1422 },
+      { name: "Atlanta Georgia", lat: 33.9248, lon: -84.3587 },
+      { name: "Orlando Florida", lat: 28.5048, lon: -81.5359 },
+      { name: "Fort Lauderdale Florida", lat: 26.0680, lon: -80.2994 },
+      { name: "Raleigh North Carolina", lat: 35.7290, lon: -78.8919 },
+      { name: "Washington D.C.", lat: 39.0142, lon: -77.0658 },
+      { name: "Philadelphia Pennsylvania", lat: 39.9587, lon: -75.1683 },
+      { name: "Manhattan New York", lat: 40.7731, lon: -73.9817 },
+      { name: "Boston Massachusetts", lat: 42.4119, lon: -71.1897 },
+      { name: "San Juan Puerto Rico", lat: 18.3749, lon: -66.0680 },
+
+      // International Hubs
+      { name: "Calgary Alberta", lat: 51.1428, lon: -114.2292 },
+      { name: "Vancouver British Columbia", lat: 49.1567, lon: -122.6683 },
+      { name: "Toronto Ontario", lat: 43.7393, lon: -79.7279 },
+      { name: "Mexico City Mexico", lat: 19.4678, lon: -99.0764 },
+      { name: "Merida Mexico", lat: 20.9854, lon: -89.6227 },
+      { name: "London England", lat: 51.1610, lon: -0.0566 },
+      { name: "Paris France", lat: 48.8180, lon: 2.1260 },
+      { name: "Rome Italy", lat: 41.9707, lon: 12.5396 },
+      { name: "Madrid Spain", lat: 40.4090, lon: -3.6279 },
+      { name: "Frankfurt Germany", lat: 50.2591, lon: 8.6406 },
+      { name: "Tokyo Japan", lat: 35.6528, lon: 139.7267 },
+      { name: "Sydney Australia", lat: -33.7789, lon: 151.0507 }
+    ];
+
+    const startBtn = document.getElementById("startBtn");
+    const templeSelect = document.getElementById("templeSelect");
+    const templeNameEl = document.getElementById("templeName");
+    const statsEl = document.getElementById("stats");
+    const statusMsgEl = document.getElementById("statusMsg");
+    const compassWrap = document.getElementById("compassWrap");
+    const compassRing = document.getElementById("compassRing");
+    const arrowLayer = document.getElementById("arrowLayer");
+
+    let userCoords = null;
+    let targetBearing = null;
+    let currentDialAngle = 0;
+    let currentArrowAngle = 0;
+
+    // Populate dropdown alphabetically
+    [...TEMPLES]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t.name;
+        opt.textContent = t.name + " Temple";
+        templeSelect.appendChild(opt);
+      });
+
+    templeSelect.addEventListener("change", updateTarget);
+
+    // Math helpers
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const toDeg = (rad) => (rad * 180) / Math.PI;
+
+    function getDistanceMiles(lat1, lon1, lat2, lon2) {
+      const R = 3958.8;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function getBearing(lat1, lon1, lat2, lon2) {
+      const phi1 = toRad(lat1);
+      const phi2 = toRad(lat2);
+      const dLam = toRad(lon2 - lon1);
+      const y = Math.sin(dLam) * Math.cos(phi2);
+      const x =
+        Math.cos(phi1) * Math.sin(phi2) -
+        Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLam);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    function getCardinal(deg) {
+      const dirs = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+      return dirs[Math.round(deg / 22.5) % 16];
+    }
+
+    function smoothAngle(current, target) {
+      const delta = (((target - current) % 360) + 540) % 360 - 180;
+      return current + delta * 0.25;
+    }
+
+    function updateTarget() {
+      if (!userCoords) return;
+      const { latitude, longitude } = userCoords;
+      let chosen = null;
+      let minDist = Infinity;
+
+      if (templeSelect.value === "auto") {
+        for (const t of TEMPLES) {
+          const d = getDistanceMiles(latitude, longitude, t.lat, t.lon);
+          if (d < minDist) {
+            minDist = d;
+            chosen = t;
+          }
+        }
+      } else {
+        chosen = TEMPLES.find((t) => t.name === templeSelect.value);
+        if (chosen) {
+          minDist = getDistanceMiles(latitude, longitude, chosen.lat, chosen.lon);
+        }
+      }
+
+      if (!chosen) return;
+      targetBearing = getBearing(latitude, longitude, chosen.lat, chosen.lon);
+
+      const distText = minDist < 10 ? minDist.toFixed(1) : Math.round(minDist).toLocaleString();
+      templeNameEl.textContent = chosen.name + " Temple";
+      statsEl.textContent = `${distText} mi • ${Math.round(targetBearing)}° ${getCardinal(targetBearing)}`;
+    }
+
+    function handleOrientation(e) {
+      let heading = null;
+
+      if (typeof e.webkitCompassHeading === "number" && !Number.isNaN(e.webkitCompassHeading)) {
+        // iOS Safari true/magnetic heading
+        heading = e.webkitCompassHeading;
+      } else if (e.alpha !== null) {
+        // Fallback for non-iOS browsers
+        heading = (360 - e.alpha) % 360;
+      }
+
+      if (heading === null) return;
+
+      // Rotate outer compass ring so N points North
+      currentDialAngle = smoothAngle(currentDialAngle, -heading);
+      compassRing.style.transform = `rotate(${currentDialAngle}deg)`;
+
+      // Rotate arrow so it points toward the temple
+      if (targetBearing !== null) {
+        const relativeBearing = (targetBearing - heading + 360) % 360;
+        currentArrowAngle = smoothAngle(currentArrowAngle, relativeBearing);
+        arrowLayer.style.transform = `rotate(${currentArrowAngle}deg)`;
+
+        // Highlight if pointing within ±6° of the temple
+        const diff = Math.min(relativeBearing, 360 - relativeBearing);
+        compassWrap.classList.toggle("aligned", diff <= 6);
+      }
+    }
+
+    async function startCompass() {
+      statusMsgEl.textContent = "Requesting permissions…";
+
+      // 1. Request iOS compass permission (must happen inside a click handler)
+      try {
+        if (
+          typeof DeviceOrientationEvent !== "undefined" &&
+          typeof DeviceOrientationEvent.requestPermission === "function"
+        ) {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm !== "granted") {
+            statusMsgEl.textContent = "Compass permission denied. Reload to try again.";
+            return;
+          }
+        }
+      } catch (err) {
+        statusMsgEl.textContent = "Compass error: " + err.message;
+        return;
+      }
+
+      window.addEventListener("deviceorientation", handleOrientation, true);
+      window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+
+      // 2. Start GPS tracking
+      if (!navigator.geolocation) {
+        statusMsgEl.textContent = "Geolocation is not supported on this device.";
+        return;
+      }
+
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          userCoords = pos.coords;
+          updateTarget();
+          statusMsgEl.textContent = "Hold phone flat for best accuracy";
+        },
+        (err) => {
+          statusMsgEl.textContent = "Location error: " + err.message;
+        },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+      );
+
+      startBtn.classList.add("hidden");
+      templeSelect.classList.remove("hidden");
+    }
+
+    startBtn.addEventListener("click", startCompass);
+  </script>
+</body>
+</html>
