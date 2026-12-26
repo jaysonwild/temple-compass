@@ -16,6 +16,7 @@
       --gold: #eab308;
       --gold-glow: rgba(234, 179, 8, 0.35);
       --ring: #334155;
+      --green: #22c55e;
     }
 
     * {
@@ -71,8 +72,8 @@
     /* Compass Container */
     .compass-wrap {
       position: relative;
-      width: min(76vw, 300px);
-      height: min(76vw, 300px);
+      width: min(74vw, 290px);
+      height: min(74vw, 290px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -158,7 +159,12 @@
       max-width: 360px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
     }
 
     select {
@@ -175,15 +181,27 @@
     }
 
     button {
-      width: 100%;
-      padding: 14px 20px;
+      flex: 1;
+      padding: 14px 12px;
       border-radius: 14px;
       border: none;
       background: var(--gold);
       color: #0b1120;
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 700;
       cursor: pointer;
+    }
+
+    button.secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--ring);
+    }
+
+    button.done {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+      border: 1px solid var(--green);
     }
 
     button:active {
@@ -220,7 +238,6 @@
     </div>
     <div id="arrowLayer" class="arrow-layer">
       <svg class="arrow-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- Gold spire-style pointer -->
         <path d="M50 6 L66 72 L50 60 L34 72 Z" fill="#eab308" />
         <path d="M50 6 L66 72 L50 60 Z" fill="#facc15" />
         <circle cx="50" cy="50" r="5" fill="#0b1120" stroke="#eab308" stroke-width="2.5" />
@@ -230,15 +247,17 @@
   </div>
 
   <div class="controls">
-    <button id="startBtn">Enable Compass &amp; Location</button>
+    <div id="btnRow" class="btn-row">
+      <button id="locBtn">1. Enable Location</button>
+      <button id="compassBtn" class="secondary">2. Enable Compass</button>
+    </div>
     <select id="templeSelect" class="hidden">
       <option value="auto">Nearest Temple (Automatic)</option>
     </select>
-    <div id="statusMsg" class="status-msg">Requires iOS location &amp; motion access</div>
+    <div id="statusMsg" class="status-msg">Tap Location first, then Compass</div>
   </div>
 
   <script>
-    // Starter list of operating temples (add or edit any { name, lat, lon } entry)
     const TEMPLES = [
       // Mountain West & Plains
       { name: "Denver Colorado", lat: 39.5692, lon: -104.9660 },
@@ -316,7 +335,9 @@
       { name: "Sydney Australia", lat: -33.7789, lon: 151.0507 }
     ];
 
-    const startBtn = document.getElementById("startBtn");
+    const locBtn = document.getElementById("locBtn");
+    const compassBtn = document.getElementById("compassBtn");
+    const btnRow = document.getElementById("btnRow");
     const templeSelect = document.getElementById("templeSelect");
     const templeNameEl = document.getElementById("templeName");
     const statsEl = document.getElementById("stats");
@@ -329,6 +350,8 @@
     let targetBearing = null;
     let currentDialAngle = 0;
     let currentArrowAngle = 0;
+    let locReady = false;
+    let compassReady = false;
 
     // Populate dropdown alphabetically
     [...TEMPLES]
@@ -377,6 +400,14 @@
       return current + delta * 0.25;
     }
 
+    function checkAllReady() {
+      if (locReady && compassReady) {
+        btnRow.classList.add("hidden");
+        templeSelect.classList.remove("hidden");
+        statusMsgEl.textContent = "Hold phone flat for best accuracy";
+      }
+    }
+
     function updateTarget() {
       if (!userCoords) return;
       const { latitude, longitude } = userCoords;
@@ -410,53 +441,57 @@
       let heading = null;
 
       if (typeof e.webkitCompassHeading === "number" && !Number.isNaN(e.webkitCompassHeading)) {
-        // iOS Safari true/magnetic heading
         heading = e.webkitCompassHeading;
       } else if (e.alpha !== null) {
-        // Fallback for non-iOS browsers
         heading = (360 - e.alpha) % 360;
       }
 
       if (heading === null) return;
 
-      // Rotate outer compass ring so N points North
       currentDialAngle = smoothAngle(currentDialAngle, -heading);
       compassRing.style.transform = `rotate(${currentDialAngle}deg)`;
 
-      // Rotate arrow so it points toward the temple
       if (targetBearing !== null) {
         const relativeBearing = (targetBearing - heading + 360) % 360;
         currentArrowAngle = smoothAngle(currentArrowAngle, relativeBearing);
         arrowLayer.style.transform = `rotate(${currentArrowAngle}deg)`;
 
-        // Highlight if pointing within ±6° of the temple
         const diff = Math.min(relativeBearing, 360 - relativeBearing);
         compassWrap.classList.toggle("aligned", diff <= 6);
       }
     }
 
-        async function startCompass() {
-      statusMsgEl.textContent = "Requesting permissions…";
-
-      // 1. Trigger Location immediately on tap so iOS shows the prompt
+    // Button 1: Location only
+    locBtn.addEventListener("click", () => {
       if (!navigator.geolocation) {
         statusMsgEl.textContent = "Geolocation is not supported on this device.";
         return;
       }
 
+      statusMsgEl.textContent = "Requesting location…";
       navigator.geolocation.watchPosition(
         (pos) => {
           userCoords = pos.coords;
           updateTarget();
-          statusMsgEl.textContent = "Hold phone flat for best accuracy";
+          if (!locReady) {
+            locReady = true;
+            locBtn.textContent = "Location ✓";
+            locBtn.classList.add("done");
+            compassBtn.classList.remove("secondary");
+            statusMsgEl.textContent = "Location active! Now tap Enable Compass.";
+            checkAllReady();
+          }
         },
         (err) => {
           statusMsgEl.textContent = "Location error: " + err.message;
         },
         { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
       );
+    });
 
-      // 2. Request iOS compass permission
+    // Button 2: Compass only
+    compassBtn.addEventListener("click", async () => {
+      statusMsgEl.textContent = "Requesting compass…";
       try {
         if (
           typeof DeviceOrientationEvent !== "undefined" &&
@@ -476,11 +511,13 @@
       window.addEventListener("deviceorientation", handleOrientation, true);
       window.addEventListener("deviceorientationabsolute", handleOrientation, true);
 
-      startBtn.classList.add("hidden");
-      templeSelect.classList.remove("hidden");
-    }
-
-    startBtn.addEventListener("click", startCompass);
+      compassReady = true;
+      compassBtn.textContent = "Compass ✓";
+      compassBtn.classList.remove("secondary");
+      compassBtn.classList.add("done");
+      statusMsgEl.textContent = locReady ? "Hold phone flat for best accuracy" : "Compass active! Now tap Enable Location.";
+      checkAllReady();
+    });
   </script>
 </body>
 </html>
